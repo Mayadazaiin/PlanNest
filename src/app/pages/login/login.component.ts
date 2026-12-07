@@ -112,11 +112,11 @@ import { AuthService } from '../../services/auth.service';
           class="hidden md:flex md:col-span-5 bg-zinc-900/85 backdrop-blur-xl text-white p-8 flex-col justify-between border-r border-white/10"
         >
           <div class="flex items-center gap-3">
-            <div
-              class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-extrabold text-lg shadow-lg shadow-emerald-600/30"
-            >
-              P
-            </div>
+            <img
+              src="plannest-logo.svg"
+              alt="PlanNest logo"
+              class="w-10 h-10 rounded-xl object-contain shrink-0"
+            />
             <div>
               <span
                 class="text-lg font-extrabold tracking-tight block leading-none"
@@ -172,11 +172,11 @@ import { AuthService } from '../../services/auth.service';
         >
           <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2.5 md:hidden">
-              <div
-                class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold"
-              >
-                P
-              </div>
+              <img
+                src="plannest-logo.svg"
+                alt="PlanNest logo"
+                class="w-9 h-9 rounded-xl object-contain shrink-0"
+              />
               <span class="text-lg font-extrabold tracking-tight text-stone-900"
                 >PlanNest</span
               >
@@ -313,6 +313,31 @@ import { AuthService } from '../../services/auth.service';
               </div>
             </div>
 
+            <!-- Privacy / Terms Checkbox (Registration only) -->
+            <div *ngIf="isRegisterMode" class="pt-0.5">
+              <label
+                class="flex items-start gap-2.5 text-xs text-stone-600 leading-relaxed cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  name="acceptedNotice"
+                  [(ngModel)]="acceptedNotice"
+                  required
+                  class="mt-0.5 h-4 w-4 shrink-0 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500/30 cursor-pointer"
+                />
+                <span>
+                  I understand this is a workspace app and my account data is
+                  processed to manage projects and tasks, as explained in the
+                  <a
+                    href="#privacy"
+                    (click)="openPrivacyInfo($event)"
+                    class="underline underline-offset-2 text-stone-800 hover:text-emerald-700 font-medium"
+                    >privacy notice</a
+                  >.
+                </span>
+              </label>
+            </div>
+
             <div
               *ngIf="errorMessage"
               class="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-red-700 font-medium"
@@ -333,6 +358,54 @@ import { AuthService } from '../../services/auth.service';
                     : 'Sign In to PlanNest →'
               }}
             </button>
+
+            <!-- Manual toggle so you can open the 6-digit box anytime -->
+            <div class="text-center">
+              <button
+                type="button"
+                (click)="showCodeBox = !showCodeBox"
+                class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
+              >
+                {{
+                  showCodeBox
+                    ? 'Hide verification code box'
+                    : 'Have a 6-digit verification code? Enter it here'
+                }}
+              </button>
+            </div>
+
+            <!-- 6-Digit Verification Code Box -->
+            <div
+              *ngIf="showCodeBox"
+              class="rounded-xl bg-emerald-50/90 border border-emerald-200/80 p-4 space-y-3 text-xs sm:text-sm text-stone-800"
+            >
+              <p class="leading-relaxed">
+                Enter the 6-digit code sent to
+                <span class="font-semibold text-stone-900">{{
+                  confirmationEmailSentTo || email || 'your email'
+                }}</span>
+                to confirm your account:
+              </p>
+
+              <div class="flex gap-2">
+                <input
+                  type="text"
+                  name="confirmationCode"
+                  [(ngModel)]="confirmationCode"
+                  maxlength="6"
+                  placeholder="123456"
+                  class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm font-mono tracking-widest focus:outline-none focus:ring-4 focus:ring-emerald-500/15 focus:border-emerald-600"
+                />
+                <button
+                  type="button"
+                  (click)="verifyCode()"
+                  [disabled]="confirmingCode"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm transition disabled:opacity-60 cursor-pointer"
+                >
+                  {{ confirmingCode ? 'Verifying...' : 'Confirm' }}
+                </button>
+              </div>
+            </div>
           </form>
 
           <p class="mt-6 text-center text-xs text-stone-500">
@@ -358,11 +431,16 @@ export class LoginComponent {
   isRegisterMode = false;
   showPassword = false;
   loading = false;
+  confirmingCode = false;
+  showCodeBox = false;
+  acceptedNotice = false;
   errorMessage: string | null = null;
+  confirmationEmailSentTo: string | null = null;
 
   fullName = '';
   email = '';
   password = '';
+  confirmationCode = '';
 
   constructor(
     private authService: AuthService,
@@ -372,26 +450,73 @@ export class LoginComponent {
   setMode(register: boolean): void {
     this.isRegisterMode = register;
     this.errorMessage = null;
+    this.confirmationEmailSentTo = null;
+    this.showCodeBox = false;
+    this.confirmationCode = '';
+  }
+
+  openPrivacyInfo(event: Event): void {
+    event.preventDefault();
+    this.errorMessage =
+      'Your name and email are only used for authentication, email confirmation, and your PlanNest workspace.';
   }
 
   submit(): void {
     this.errorMessage = null;
+    this.confirmationEmailSentTo = null;
+
+    if (this.isRegisterMode && !this.acceptedNotice) {
+      this.errorMessage =
+        'Please check the privacy notice box before creating an account.';
+      return;
+    }
+
     this.loading = true;
 
+    const targetEmail = this.email.trim();
     const request$ = this.isRegisterMode
-      ? this.authService.register(this.fullName, this.email, this.password)
-      : this.authService.login(this.email, this.password);
+      ? this.authService.register(this.fullName, targetEmail, this.password)
+      : this.authService.login(targetEmail, this.password);
 
     request$.subscribe({
       next: () => {
         this.loading = false;
-        this.router.navigate(['/dashboard']);
+        if (this.isRegisterMode) {
+          this.confirmationEmailSentTo = targetEmail;
+          this.showCodeBox = true;
+        } else {
+          this.router.navigate(['/dashboard']);
+        }
       },
       error: (err) => {
         this.loading = false;
         this.errorMessage =
           err.error?.message ||
           'Authentication failed. Check your credentials and try again.';
+      },
+    });
+  }
+
+  verifyCode(): void {
+    this.errorMessage = null;
+    const targetEmail = (this.confirmationEmailSentTo || this.email).trim();
+    const code = this.confirmationCode.trim();
+
+    if (!targetEmail || !code) {
+      this.errorMessage = 'Please enter your email and 6-digit code.';
+      return;
+    }
+
+    this.confirmingCode = true;
+    this.authService.confirmCode(targetEmail, code).subscribe({
+      next: () => {
+        this.confirmingCode = false;
+        this.router.navigate(['/dashboard']);
+      },
+      error: (err) => {
+        this.confirmingCode = false;
+        this.errorMessage =
+          err?.error?.message || 'Invalid or expired confirmation code.';
       },
     });
   }

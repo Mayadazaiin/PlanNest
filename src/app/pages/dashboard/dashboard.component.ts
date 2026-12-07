@@ -10,6 +10,7 @@ import {
   ProjectDto,
   SubtaskDto,
   TaskItemDto,
+  TaskAssigneeDto,
   TaskPriority,
   TaskStatus,
   UserProfileDetails,
@@ -49,13 +50,65 @@ interface BoardColumn {
       class="min-h-screen flex flex-col lg:flex-row transition-colors duration-200"
     >
       <!-- SIDEBAR -->
-      <aside
+      <!-- MOBILE TOP BAR -->
+      <header
         [ngClass]="
           dark
             ? 'bg-[#0b1017] border-slate-800/80'
             : 'bg-white border-slate-200'
         "
-        class="w-full lg:w-72 border-b lg:border-b-0 lg:border-r flex flex-col justify-between shrink-0 transition-colors duration-200"
+        class="lg:hidden sticky top-0 z-30 border-b px-4 py-3 flex items-center justify-between transition-colors duration-200"
+      >
+        <div class="flex items-center gap-2.5">
+          <img
+            src="plannest-logo.svg"
+            alt="PlanNest logo"
+            class="w-8 h-8 rounded-xl object-contain shrink-0"
+          />
+          <div>
+            <span
+              class="font-extrabold text-sm tracking-tight block leading-none"
+              >PlanNest</span
+            >
+            <span class="text-[11px] text-slate-400 font-medium"
+              >Workspace</span
+            >
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="mobileMenuOpen = true"
+          [ngClass]="
+            dark
+              ? 'bg-[#101823] hover:bg-[#152030] border-slate-800/90 text-slate-200'
+              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+          "
+          class="px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition cursor-pointer"
+        >
+          <span>☰</span>
+          <span>Menu</span>
+        </button>
+      </header>
+
+      <!-- MOBILE SLIDE-OUT BACKDROP -->
+      <div
+        *ngIf="mobileMenuOpen"
+        (click)="mobileMenuOpen = false"
+        class="fixed inset-0 z-40 bg-black/60 backdrop-blur-[1px] lg:hidden"
+      ></div>
+
+      <!-- SIDEBAR (SLIDE-OUT DRAWER ON MOBILE, FIXED COLUMN ON DESKTOP) -->
+      <aside
+        [ngClass]="[
+          dark
+            ? 'bg-[#0b1017] border-slate-800/80'
+            : 'bg-white border-slate-200',
+          mobileMenuOpen
+            ? 'translate-x-0'
+            : '-translate-x-full lg:translate-x-0',
+        ]"
+        class="fixed lg:static inset-y-0 left-0 z-50 w-72 border-r flex flex-col justify-between shrink-0 overflow-y-auto transition-transform duration-200 ease-out"
       >
         <div>
           <!-- BRAND HEADER (LIVE API badge removed) -->
@@ -64,11 +117,11 @@ interface BoardColumn {
             class="p-5 border-b flex items-center justify-between"
           >
             <div class="flex items-center gap-3">
-              <div
-                class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-extrabold text-sm"
-              >
-                P
-              </div>
+              <img
+                src="plannest-logo.svg"
+                alt="PlanNest logo"
+                class="w-9 h-9 rounded-xl object-contain shrink-0"
+              />
               <div>
                 <span
                   class="font-extrabold text-base tracking-tight block leading-none"
@@ -79,13 +132,22 @@ interface BoardColumn {
                 >
               </div>
             </div>
+
+            <button
+              type="button"
+              (click)="mobileMenuOpen = false"
+              class="lg:hidden text-slate-400 hover:text-slate-200 text-sm px-2 py-1 rounded-lg cursor-pointer"
+              title="Close menu"
+            >
+              ✕
+            </button>
           </div>
 
           <!-- CLICKABLE PROFILE GREETING CARD -->
           <div class="px-4 pt-4">
             <button
               type="button"
-              (click)="openProfileModal()"
+              (click)="openProfileModal(); mobileMenuOpen = false"
               [ngClass]="
                 dark
                   ? 'bg-[#101823] hover:bg-[#152030] border-slate-800/90'
@@ -128,7 +190,7 @@ interface BoardColumn {
               >
               <button
                 type="button"
-                (click)="openNewProjectModal()"
+                (click)="openNewProjectModal(); mobileMenuOpen = false"
                 class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition cursor-pointer"
               >
                 + New
@@ -139,7 +201,7 @@ interface BoardColumn {
               <button
                 *ngFor="let project of projects"
                 type="button"
-                (click)="selectProject(project.id)"
+                (click)="selectProject(project.id); mobileMenuOpen = false"
                 [ngClass]="
                   selectedProjectId === project.id
                     ? dark
@@ -175,41 +237,6 @@ interface BoardColumn {
                 No projects yet — create one below.
               </div>
             </div>
-
-            <!-- QUICK ADD PROJECT -->
-            <form
-              (ngSubmit)="addQuickProject()"
-              [ngClass]="dark ? 'border-slate-800/70' : 'border-slate-100'"
-              class="mt-5 pt-5 border-t space-y-2.5"
-            >
-              <div
-                class="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-1"
-              >
-                Quick Add Project
-              </div>
-              <div class="flex items-center gap-2">
-                <input
-                  type="text"
-                  name="quickProjectTitle"
-                  [(ngModel)]="quickProjectTitle"
-                  required
-                  placeholder="Project name..."
-                  [ngClass]="
-                    dark
-                      ? 'border-slate-800 bg-[#101823] text-slate-100 placeholder-slate-500 focus:border-emerald-500'
-                      : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-emerald-600'
-                  "
-                  class="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border focus:outline-none transition"
-                />
-                <button
-                  type="submit"
-                  class="w-9 h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base flex items-center justify-center transition cursor-pointer shrink-0"
-                  title="Add project"
-                >
-                  +
-                </button>
-              </div>
-            </form>
           </div>
         </div>
 
@@ -220,7 +247,7 @@ interface BoardColumn {
         >
           <button
             type="button"
-            (click)="openSettingsModal()"
+            (click)="openSettingsModal(); mobileMenuOpen = false"
             [ngClass]="
               dark
                 ? 'border-slate-800/90 bg-[#101823] hover:bg-[#152030] text-slate-200'
@@ -243,7 +270,7 @@ interface BoardColumn {
 
           <button
             type="button"
-            (click)="authService.logout()"
+            (click)="mobileMenuOpen = false; authService.logout()"
             [ngClass]="
               dark
                 ? 'border-slate-800/90 bg-[#101823] hover:bg-[#152030] text-slate-300'
@@ -482,6 +509,13 @@ interface BoardColumn {
             />
 
             <app-custom-select
+              [options]="assigneeOptions"
+              [value]="newTaskAssigneeId"
+              (valueChange)="onNewTaskAssigneeChange($event)"
+            >
+            </app-custom-select>
+
+            <app-custom-select
               [options]="priorityOptions"
               [value]="newTaskPriority"
               (valueChange)="onNewTaskPriorityChange($event)"
@@ -550,6 +584,20 @@ interface BoardColumn {
                 class="px-3 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
               >
                 Overdue only
+              </button>
+              <button
+                type="button"
+                (click)="assignedToMeOnly = !assignedToMeOnly"
+                [ngClass]="
+                  assignedToMeOnly
+                    ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-bold'
+                    : dark
+                      ? 'bg-[#0d131c] border-slate-800/90 text-slate-300 hover:bg-[#141d2b]'
+                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                "
+                class="px-3 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+              >
+                Assigned to me
               </button>
             </div>
 
@@ -790,6 +838,31 @@ interface BoardColumn {
                     </span>
                   </div>
 
+                  <!-- ASSIGNEE BADGE -->
+                  <div class="pl-1.5 flex items-center gap-1.5 text-[11px]">
+                    <span
+                      *ngIf="task.assignedTo; else unassignedCardTpl"
+                      [ngClass]="
+                        dark
+                          ? 'bg-emerald-950/50 border-emerald-800/60 text-emerald-300'
+                          : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      "
+                      class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border font-semibold truncate max-w-[190px]"
+                    >
+                      <span
+                        class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 text-[9px] font-extrabold flex items-center justify-center shrink-0"
+                      >
+                        {{ getInitials(task.assignedTo.fullName) }}
+                      </span>
+                      <span class="truncate">{{
+                        task.assignedTo.fullName
+                      }}</span>
+                    </span>
+                    <ng-template #unassignedCardTpl>
+                      <span class="text-slate-500 italic">Unassigned</span>
+                    </ng-template>
+                  </div>
+
                   <!-- SUBTASKS SUMMARY & EXPANDABLE CHECKLIST -->
                   <div class="pl-1.5 pt-1 space-y-1.5">
                     <div
@@ -923,6 +996,8 @@ interface BoardColumn {
                   {{
                     task.dueDate ? formatShortDate(task.dueDate) : 'No due date'
                   }}
+                  &middot; Assignee:
+                  {{ task.assignedTo?.fullName || 'Unassigned' }}
                   &middot; Subtasks {{ completedSubtaskCount(task) }}/{{
                     task.subtasks?.length ?? 0
                   }}
@@ -957,7 +1032,6 @@ interface BoardColumn {
         </ng-container>
       </main>
     </div>
-
     <!-- PROFILE & ACCOUNT DETAILS MODAL -->
     <div
       *ngIf="isProfileModalOpen"
@@ -1718,6 +1792,11 @@ export class DashboardComponent implements OnInit {
   newTaskTitle = '';
   newTaskPriority: TaskPriority = 'Medium';
   newTaskDueDate = '';
+  newTaskAssigneeId = '';
+
+  usersLookup: TaskAssigneeDto[] = [];
+  assigneeOptions: SelectOption[] = [{ value: '', label: 'Unassigned' }];
+  assignedToMeOnly = false;
 
   priorityFilter: 'All' | TaskPriority = 'All';
   overdueOnly = false;
@@ -1762,11 +1841,11 @@ export class DashboardComponent implements OnInit {
   editTaskStatus: TaskStatus = 'Todo';
   editTaskPriority: TaskPriority = 'Medium';
   editTaskDueDate = '';
-
+  editTaskAssigneeId = '';
   // Settings & Delete modal state
   isSettingsModalOpen = false;
   deleteConfirm: DeleteConfirmState | null = null;
-
+  mobileMenuOpen = false;
   readonly columns: BoardColumn[] = [
     {
       status: 'Todo',
@@ -1901,6 +1980,11 @@ export class DashboardComponent implements OnInit {
       if (this.overdueOnly && !this.isTaskOverdue(task)) {
         return false;
       }
+      if (this.assignedToMeOnly) {
+        const myId = this.authService.currentUserValue?.userId;
+        const assigneeId = task.assignedToUserId ?? task.assignedTo?.id ?? null;
+        if (!myId || assigneeId !== myId) return false;
+      }
       if (query) {
         const hay = `${task.title} ${task.description ?? ''}`.toLowerCase();
         if (!hay.includes(query)) return false;
@@ -1931,13 +2015,44 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadProjects();
+    this.loadUsersLookup();
   }
 
   safeNumber(val: unknown): number {
     const n = Number(val ?? 0);
     return Number.isFinite(n) ? Math.max(0, n) : 0;
   }
+  loadUsersLookup(): void {
+    this.workspaceService.getUsersLookup().subscribe({
+      next: (users) => {
+        this.usersLookup = users ?? [];
+        this.assigneeOptions = [
+          { value: '', label: 'Unassigned' },
+          ...this.usersLookup.map((u) => ({
+            value: String(u.id),
+            label: u.fullName || u.email || `User #${u.id}`,
+          })),
+        ];
+      },
+      error: () => {
+        this.assigneeOptions = [{ value: '', label: 'Unassigned' }];
+      },
+    });
+  }
 
+  onNewTaskAssigneeChange(val: string): void {
+    this.newTaskAssigneeId = val;
+  }
+
+  getInitials(name?: string | null): string {
+    if (!name) return '?';
+    return name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('');
+  }
   normalizeStatus(status: unknown): TaskStatus {
     const s = String(status ?? '')
       .toLowerCase()
@@ -2151,6 +2266,9 @@ export class DashboardComponent implements OnInit {
         status: 'Todo',
         priority: this.newTaskPriority,
         dueDate: this.newTaskDueDate || undefined,
+        assignedToUserId: this.newTaskAssigneeId
+          ? Number(this.newTaskAssigneeId)
+          : null,
       })
       .subscribe({
         next: (created) => {
@@ -2164,6 +2282,7 @@ export class DashboardComponent implements OnInit {
           ];
           this.newTaskTitle = '';
           this.newTaskDueDate = '';
+          this.newTaskAssigneeId = '';
           this.toastService.show('Task added');
         },
         error: (err: HttpErrorResponse) => {
@@ -2171,7 +2290,6 @@ export class DashboardComponent implements OnInit {
         },
       });
   }
-
   openEditTaskModal(task: TaskItemDto): void {
     this.editingTask = task;
     this.editTaskTitle = task.title;
@@ -2179,6 +2297,8 @@ export class DashboardComponent implements OnInit {
     this.editTaskStatus = this.normalizeStatus(task.status);
     this.editTaskPriority = task.priority;
     this.editTaskDueDate = task.dueDate ? task.dueDate.slice(0, 10) : '';
+    const assigneeId = task.assignedToUserId ?? task.assignedTo?.id ?? null;
+    this.editTaskAssigneeId = assigneeId ? String(assigneeId) : '';
   }
 
   closeEditTaskModal(): void {
@@ -2191,6 +2311,10 @@ export class DashboardComponent implements OnInit {
     if (!title) return;
 
     const targetId = this.editingTask.id;
+    const nextAssigneeId = this.editTaskAssigneeId
+      ? Number(this.editTaskAssigneeId)
+      : null;
+
     this.workspaceService
       .updateTask(targetId, {
         title,
@@ -2198,21 +2322,33 @@ export class DashboardComponent implements OnInit {
         status: this.editTaskStatus,
         priority: this.editTaskPriority,
         dueDate: this.editTaskDueDate || undefined,
+        assignedToUserId: nextAssigneeId,
       })
       .subscribe({
         next: (updated) => {
-          this.tasks = this.tasks.map((t) =>
-            t.id === targetId
-              ? {
-                  ...t,
-                  ...updated,
-                  status: this.normalizeStatus(updated.status),
-                  subtasks: updated.subtasks ?? t.subtasks ?? [],
-                }
-              : t,
-          );
-          this.closeEditTaskModal();
-          this.toastService.show('Task updated');
+          this.workspaceService.assignTask(targetId, nextAssigneeId).subscribe({
+            next: (assignedUpdated) => {
+              const merged = { ...updated, ...assignedUpdated };
+              this.tasks = this.tasks.map((t) =>
+                t.id === targetId
+                  ? {
+                      ...t,
+                      ...merged,
+                      status: this.normalizeStatus(merged.status),
+                      subtasks: merged.subtasks ?? t.subtasks ?? [],
+                    }
+                  : t,
+              );
+              this.closeEditTaskModal();
+              this.toastService.show('Task updated');
+            },
+            error: (err: HttpErrorResponse) => {
+              this.handleApiError(
+                err,
+                'Task saved, but failed to update assignee.',
+              );
+            },
+          });
         },
         error: (err: HttpErrorResponse) => {
           this.handleApiError(err, 'Failed to update task.');

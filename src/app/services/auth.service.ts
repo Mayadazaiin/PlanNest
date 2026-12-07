@@ -1,11 +1,13 @@
-import { Injectable } from '@angular/core';
+import { Injectable, isDevMode } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
 import { AuthResponse, UserProfileDetails } from '../models/workspace.models';
 
 const USER_STORAGE_KEY = 'plannest_user';
-const API_BASE_URL = 'https://localhost:7218/api';
+
+// Local: your own API. Online: same site, so no address is needed.
+const API_BASE_URL = isDevMode() ? 'https://localhost:7218/api' : '/api';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -42,17 +44,23 @@ export class AuthService {
       .pipe(tap((res) => this.saveSession(res)));
   }
 
+  // Does NOT log the user in: they must confirm through the email link first
   register(
     fullName: string,
     email: string,
     password: string,
   ): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/auth/register`, {
+      fullName,
+      email,
+      password,
+    });
+  }
+
+  // Called by the confirm-email page when the user clicks the link in the mail
+  confirmCode(email: string, code: string): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${this.baseUrl}/auth/register`, {
-        fullName,
-        email,
-        password,
-      })
+      .post<AuthResponse>(`${this.baseUrl}/auth/confirm-code`, { email, code })
       .pipe(tap((res) => this.saveSession(res)));
   }
 

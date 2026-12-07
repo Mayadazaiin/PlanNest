@@ -1,23 +1,30 @@
-import { Injectable } from '@angular/core';
+import { Injectable, isDevMode } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, throwError } from 'rxjs';
 import {
+  AssignTaskRequest,
   CreateProjectRequest,
   CreateSubtaskRequest,
   CreateTaskRequest,
   ProjectDto,
   SubtaskDto,
+  TaskAssigneeDto,
   TaskItemDto,
   UpdateProjectRequest,
   UpdateSubtaskRequest,
   UpdateTaskRequest,
 } from '../models/workspace.models';
 
-const API_BASE_URL = 'https://localhost:7218/api';
+// Local: your own API. Online: same site, so no address is needed.
+const API_BASE_URL = isDevMode() ? 'https://localhost:7218/api' : '/api';
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceService {
   constructor(private http: HttpClient) {}
+
+  getUsersLookup(): Observable<TaskAssigneeDto[]> {
+    return this.http.get<TaskAssigneeDto[]>(`${API_BASE_URL}/users/lookup`);
+  }
 
   getProjects(): Observable<ProjectDto[]> {
     return this.http.get<ProjectDto[]>(`${API_BASE_URL}/projects`);
@@ -66,6 +73,17 @@ export class WorkspaceService {
   ): Observable<TaskItemDto> {
     return this.http.put<TaskItemDto>(
       `${API_BASE_URL}/tasks/${taskId}`,
+      payload,
+    );
+  }
+
+  assignTask(
+    taskId: number,
+    assignedToUserId: number | null,
+  ): Observable<TaskItemDto> {
+    const payload: AssignTaskRequest = { assignedToUserId };
+    return this.http.patch<TaskItemDto>(
+      `${API_BASE_URL}/tasks/${taskId}/assign`,
       payload,
     );
   }

@@ -19,6 +19,15 @@ export interface UserProfileDetails {
   inProgressTasks: number;
   totalSubtasks: number;
   completedSubtasks: number;
+  projectsCount?: number;
+  overdueTasks?: number;
+  completionRate?: number;
+}
+
+export interface TaskAssigneeDto {
+  id: number;
+  fullName: string;
+  email: string | null;
 }
 
 export interface ProjectDto {
@@ -70,6 +79,8 @@ export interface TaskItemDto {
   priority: TaskPriority;
   dueDate: string | null;
   createdAt: string;
+  assignedToUserId?: number | null;
+  assignedTo?: TaskAssigneeDto | null;
   subtasks?: SubtaskDto[];
 }
 
@@ -80,6 +91,7 @@ export interface CreateTaskRequest {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate?: string | null;
+  assignedToUserId?: number | null;
 }
 
 export interface UpdateTaskRequest {
@@ -88,24 +100,9 @@ export interface UpdateTaskRequest {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate?: string | null;
-}
-export interface AuthResponse {
-  token: string;
-  userId: number;
-  fullName: string;
-  email: string;
+  assignedToUserId?: number | null;
 }
 
-export interface UserProfileDetails {
-  userId: number;
-  fullName: string;
-  email: string;
-  projectsCount: number;
-  totalTasks: number;
-  completedTasks: number;
-  inProgressTasks: number;
-  overdueTasks: number;
-  completedSubtasks: number;
-  totalSubtasks: number;
-  completionRate: number;
+export interface AssignTaskRequest {
+  assignedToUserId: number | null;
 }
